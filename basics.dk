@@ -1,0 +1,86 @@
+TYPE : Type.
+def TERM : TYPE -> Type.
+
+def STAR : TYPE.
+[] TERM STAR --> TYPE.
+
+PI : a : TYPE -> b : (TERM a -> TYPE) -> TYPE.
+[a, b] TERM (PI a b) --> x : TERM a -> TERM (b x).
+
+def TODO : TERM (PI STAR (A => A)).
+def IMPLIES : TERM (PI STAR (_ => (PI STAR (_ => STAR)))).
+[] IMPLIES  --> (A => (B => (PI A (_ => B)))).
+def PRED : TERM (PI STAR (_ => STAR)).
+[] PRED  --> (A => (PI A (_ => STAR))).
+def eq : TERM (PI STAR (A => (PI A (x => (PI A (y => STAR)))))).
+def refl : TERM (PI STAR (A => (PI A (x => (((eq A) x) x))))).
+def rec_eq : TERM (PI STAR (A => (PI (PRED A) (P => (PI A (x => (PI A (y => (PI (((eq A) x) y) (_ => (PI (P x) (px => (P y))))))))))))).
+[px, x] rec_eq _ _ x x ((refl _) x) px --> px.
+def sym : TERM (PI STAR (A => (PI A (x => (PI A (y => (PI (((eq A) x) y) (_ => (((eq A) y) x))))))))).
+[] sym  --> (A => (x => (y => (x_eq_y => ((((((rec_eq A) (z => (((eq A) z) x))) x) y) x_eq_y) ((refl A) x)))))).
+#PRINT "".
+#PRINT "Checking sym...".
+#EVAL sym.#PRINT "DONE!".
+def trans : TERM (PI STAR (A => (PI A (x => (PI A (y => (PI A (z => (PI (((eq A) x) y) (_ => (PI (((eq A) y) z) (_ => (((eq A) x) z))))))))))))).
+[] trans  --> (A => (x => (y => (z => (xy => (yz => ((((((rec_eq A) (q => (((eq A) x) q))) y) z) yz) xy))))))).
+#PRINT "".
+#PRINT "Checking trans...".
+#EVAL trans.#PRINT "DONE!".
+def cong : TERM (PI STAR (A => (PI STAR (B => (PI (PI A (_ => B)) (f => (PI A (x => (PI A (y => (PI (((eq A) x) y) (_ => (((eq B) (f x)) (f y)))))))))))))).
+[] cong  --> (A => (B => (f => (x => (y => (x_eq_y => ((((((rec_eq A) (z => (((eq B) (f x)) (f z)))) x) y) x_eq_y) ((refl B) (f x))))))))).
+#PRINT "".
+#PRINT "Checking cong...".
+#EVAL cong.#PRINT "DONE!".
+def nat : TERM STAR.
+def 0 : TERM nat.
+def s : TERM (PI nat (_ => nat)).
+def ind_nat : TERM (PI (PRED nat) (P => (PI (P 0) (base => (PI (PI nat (n => ((IMPLIES (P n)) (P (s n))))) (step => (PI nat (n => (P n))))))))).
+[P, base, step] ind_nat P base step 0 --> base.
+[P, base, k, step] ind_nat P base step (s k) --> ((step k) ((((ind_nat P) base) step) k)).
+def add : TERM (PI nat (x => (PI nat (y => nat)))).
+[x] add 0 x --> x.
+[k, x] add (s k) x --> (s ((add k) x)).
+def add_zero_right : TERM (PI nat (n => (((eq nat) ((add n) 0)) n))).
+[] add_zero_right  --> (((ind_nat (m => (((eq nat) ((add m) 0)) m))) ((refl nat) 0)) (k => (pk => ((((((cong nat) nat) s) ((add k) 0)) k) pk)))).
+#PRINT "".
+#PRINT "Checking add_zero_right...".
+#EVAL add_zero_right.#PRINT "DONE!".
+def comm_lemma : TERM (PI nat (m => (PI nat (n => (((eq nat) ((add (s m)) n)) ((add m) (s n))))))).
+[] comm_lemma  --> (m => (n => ((((ind_nat (k => (((eq nat) ((add (s k)) n)) ((add k) (s n))))) ((refl nat) (s n))) (k => (pk => ((((((cong nat) nat) s) ((add (s k)) n)) ((add k) (s n))) pk)))) m))).
+#PRINT "".
+#PRINT "Checking comm_lemma...".
+#EVAL comm_lemma.#PRINT "DONE!".
+def add_comm : TERM (PI nat (m => (PI nat (n => (((eq nat) ((add m) n)) ((add n) m)))))).
+[] add_comm  --> (m => (((ind_nat (k => (((eq nat) ((add m) k)) ((add k) m)))) (add_zero_right m)) (k => (pk => ((((((trans nat) ((add m) (s k))) ((add (s m)) k)) ((add (s k)) m)) ((((sym nat) ((add (s m)) k)) ((add m) (s k))) ((comm_lemma m) k))) ((((((cong nat) nat) s) ((add m) k)) ((add k) m)) pk)))))).
+#PRINT "".
+#PRINT "Checking add_comm...".
+#EVAL add_comm.#PRINT "DONE!".
+def bool : TERM STAR.
+def tru : TERM bool.
+def fls : TERM bool.
+def list : TERM (PI STAR (_ => STAR)).
+def nil : TERM (PI STAR (A => (list A))).
+def cons : TERM (PI STAR (A => (PI A (_ => (PI (list A) (_ => (list A))))))).
+def BASE_list : TERM (PI STAR (A => (PI (PRED (list A)) (_ => STAR)))).
+[] BASE_list  --> (A => (P => (P (nil A)))).
+def STEP_list : TERM (PI STAR (A => (PI (PRED (list A)) (_ => STAR)))).
+[] STEP_list  --> (A => (P => (PI A (x => (PI (list A) (xs => (PI (P xs) (_ => (P (((cons A) x) xs)))))))))).
+def ind_list : TERM (PI STAR (A => (PI (list A) (l => (PI (PRED (list A)) (P => (PI ((BASE_list A) P) (_ => (PI ((STEP_list A) P) (_ => (P l))))))))))).
+[A, base] ind_list A (nil A) _ base _ --> base.
+[A, P, base, step, x, xs] ind_list A (((cons A) x) xs) P base step --> (((step x) xs) (((((ind_list A) xs) P) base) step)).
+def is_empty : TERM (PI STAR (A => (PI (list A) (_ => bool)))).
+[] is_empty _ (nil _) --> tru.
+[] is_empty _ (((cons _) _) _) --> fls.
+def nil_is_empty : TERM (PI STAR (A => (((eq bool) ((is_empty A) (nil A))) tru))).
+[] nil_is_empty  --> (A => ((refl bool) tru)).
+#PRINT "".
+#PRINT "Checking nil_is_empty...".
+#EVAL nil_is_empty.#PRINT "DONE!".
+def append : TERM (PI STAR (A => (PI (list A) (_ => (PI (list A) (_ => (list A))))))).
+[A, r] append _ (nil A) r --> r.
+[A, r, x, xs] append A (((cons A) x) xs) r --> (((cons A) x) (((append A) xs) r)).
+def append_nil_right : TERM (PI STAR (A => (PI (list A) (l => (((eq (list A)) (((append A) l) (nil A))) l))))).
+[] append_nil_right  --> (A => (l => (((((ind_list A) l) (r => (((eq (list A)) (((append A) r) (nil A))) r))) ((refl (list A)) (nil A))) (x => (xs => (ind_hyp => ((((((cong (list A)) (list A)) ((cons A) x)) (((append A) xs) (nil A))) xs) ind_hyp))))))).
+#PRINT "".
+#PRINT "Checking append_nil_right...".
+#EVAL append_nil_right.#PRINT "DONE!".
